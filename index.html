@@ -644,7 +644,7 @@ function genCase(day){
   const catfish=!['real','liar'].includes(arch),truth0=catfish||arch==='liar'?'catfish':'real';
 
   // ---- the real person ----
-  if(arch==='known'){cf=nm();cf.age=Math.min(44,clampAge(chance(.7)?hope.age+int(-6,6):hope.age+pick([-1,1])*int(8,16)));cf.city=hope.city;cf.rel=pick(RELS.filter(r=>r!==herring.rel&&!(/-in-law/.test(r)&&/-in-law/.test(herring.rel))));inlaw(cf);motive=lruTake(KNOWN_MOTIVES,1,m=>'mo:'+String(m.w).slice(0,50))[0]}
+  if(arch==='known'){cf=nm();cf.age=Math.min(44,clampAge(chance(.7)?hope.age+int(-6,6):hope.age+pick([-1,1])*int(8,16)));cf.city=hope.city;cf.rel=pick(RELS.filter(r=>r!==herring.rel&&(r!=='boss'||cf.age>=26)&&!(/-in-law/.test(r)&&/-in-law/.test(herring.rel))));inlaw(cf);motive=lruTake(KNOWN_MOTIVES,1,m=>'mo:'+String(m.w).slice(0,50))[0]}
   if(arch==='lonely'){cf=nm();cf.age=chance(.1)?int(38,48):chance(.5)?int(18,24):randAge();cf.city=cityNot(per.city.n,hope.city.n)}
   if(arch==='scam'){cf=nm();cf.age=chance(.1)?int(36,46):int(18,32);cf.city=cityNot(per.city.n,hope.city.n);ai=day>=3&&chance(.35);payHandle='$'+pick(['sunnydays','bluemoon','sweetpea','goldrush','luckystar','honeybee','starlight'])+int(10,99);money=ai?null:pick(MONEY)}
   if(arch==='serial'){
@@ -694,7 +694,7 @@ function genCase(day){
   const mk=(city,age,g)=>{const p=nm(g);p.city=city;p.age=age;ageLook(p);return p};
   if(arch==='known'){
     if(band(herring.age=clampAge(hope.age+int(-10,10)))===band(cf.age))herring.age=ageOther(cf.age);
-    d2=mk(hope.city,ageSame(cf.age));d2.rel=pick(RELS.filter(r=>r!==cf.rel&&r!==herring.rel&&!/-in-law/.test(r)));
+    d2=mk(hope.city,ageSame(cf.age));d2.rel=pick(RELS.filter(r=>r!==cf.rel&&r!==herring.rel&&(r!=='boss'||d2.age>=26)&&!/-in-law/.test(r)));
   }else{
     herring.age=clampAge(hope.age+int(-10,10));
     if(catfish){d1=mk(cf.city,ageOther(cf.age));d2=mk(cityNot(cf.city.n,hope.city.n,per.city.n),ageSame(cf.age));d3=mk(cf.city,ageSame(cf.age));if(day>=4)d5=mk(cityNot(cf.city.n,hope.city.n),ageOther(cf.age))}
@@ -702,6 +702,7 @@ function genCase(day){
   }
   let sib=null;if(cf){sib=nm();sib.last=cf.last;sib.full=`${sib.first} ${cf.last}`;sib.city=cf.city;sib.age=ageOther(cf.age);ageLook(sib)}
   if(band(herring.age)===band(trueAge)&&herring.city.n===trueCity.n)herring.age=ageOther(trueAge);
+  for(const p of [herring,arch==='known'?cf:null,d2])if(p&&p.rel==='boss'&&p.age<26)p.rel=pick(['coworker','neighbor','gym buddy','roommate'].filter(r=>![herring,cf,d2].some(o=>o&&o!==p&&o.rel===r)));
   ageLook(herring);
   {const taken=new Set([norm(trueLast)]);if(cf)taken.add(norm(per.last));const fix=p=>{if(!p)return;let t=0;while(taken.has(norm(p.last))&&t<300){p.last=pick(LAST);t++}taken.add(norm(p.last));p.full=`${p.first} ${p.last}`};[herring,mask&&!mask.self?mask:null,d1,d2,d3,d5,f1,f2].forEach(fix)}
   const SUS=[];
@@ -893,10 +894,10 @@ function genCase(day){
   const subj=chosen[1]();
   const W=A(hope.work);
   const INTRO={
-   long:[`Hi. My name is ${H}. I'm ${hope.age}, I live in ${lab(hope.city)}, and I've rewritten this email maybe nine times.`,`I never thought I'd be writing to you. I'm ${H}, I'm ${hope.age}, I'm ${W} in ${hope.city.n}, and I'm usually the one telling my friends they're being ridiculous.`,`Okay. Here goes. I'm ${H}. I'm ${hope.age}. I work as ${W} in ${hope.city.n}, which has nothing to do with any of this, but it felt rude not to say.`,`My name is ${H}, I'm ${hope.age}, and I'm writing this from my car on my lunch break so nobody at home sees me doing it.`,`Hi. ${H} here, ${hope.age}, from ${hope.city.n}. My ${herring.rel} made me promise I'd send this, so if it's weird, blame ${herring.first}.`,`I'll try to keep this short. I'm ${H}, ${hope.age}, ${hope.city.n}. I work as ${W}. And I'm in love with someone I've never met, which is not a sentence I ever planned on typing.`],
+   long:[`Hi. My name is ${H}. I'm ${hope.age}, I live in ${lab(hope.city)}, and I've rewritten this email maybe nine times.`,`I never thought I'd be writing to you. I'm ${H}, I'm ${hope.age}, I'm ${W} in ${hope.city.n}, and I'm usually the one telling my friends they're being ridiculous.`,`Okay. Here goes. I'm ${H}. I'm ${hope.age}. ${/student|stay-at-home/.test(W)?`I'm ${W}`:`I work as ${W}`} in ${hope.city.n}, which has nothing to do with any of this, but it felt rude not to say.`,`My name is ${H}, I'm ${hope.age}, and I'm writing this from my car on my lunch break so nobody at home sees me doing it.`,`Hi. ${H} here, ${hope.age}, from ${hope.city.n}. My ${herring.rel} made me promise I'd send this, so if it's weird, blame ${herring.first}.`,`I'll try to keep this short. I'm ${H}, ${hope.age}, ${hope.city.n}. ${/student|stay-at-home/.test(W)?`I'm ${W}`:`I work as ${W}`}. And I'm in love with someone I've never met, which is not a sentence I ever planned on typing.`],
    short:[`I'm ${H}, ${hope.age}, ${hope.city.n}.`,`Hi. ${H}. ${hope.age}. ${hope.city.n}.`,`My name's ${H} and I'll keep this quick.`],
    frantic:[`ok hi my name is ${H} im ${hope.age} and im in ${hope.city.n} and i dont know who else to ask`,`hi. sorry. my name is ${H}. i'm ${hope.age}. i've never emailed a tv show before`,`ok so I'm ${H} (${hope.age}, ${hope.city.n}) and I need help like yesterday`],
-   formal:[`My name is ${hope.full}. I am ${hope.age} years old, I live in ${lab(hope.city)}, and I work as ${W}.`,`Dear producers. I'm ${hope.full}, ${hope.age}, of ${lab(hope.city)}. I'm writing about a matter that I find difficult to discuss with the people around me.`]
+   formal:[`My name is ${hope.full}. I am ${hope.age} years old, I live in ${lab(hope.city)}, and ${/student|stay-at-home/.test(W)?`I'm ${W}`:`I work as ${W}`}.`,`Dear producers. I'm ${hope.full}, ${hope.age}, of ${lab(hope.city)}. I'm writing about a matter that I find difficult to discuss with the people around me.`]
   }[style];
   const MET=[`We met on ${platform} ${dur} ago. ${F} is ${job.a}${where}. ${pf.S} ${pf.v('make')} me laugh harder than anyone I've ever met.`,`${F} and I found each other on ${platform}, of all places. That was ${dur} ago. ${pf.IS} ${job.a}${where}. At least, that's what ${pf.s} ${pf.v('tell')} me.`,`${Dur} ago, a stranger named ${F} messaged me on ${platform}. I almost didn't answer. I'm really glad I did. I think. ${pf.IS} ${job.a}${where}.`,`It started on ${platform}. A comment, then a joke, then every single night for ${dur}. ${F} is ${job.a}${where}.`,`I met ${F} on ${platform}. ${pf.IS} ${job.a}${where}, and ${pf.is} funny, and kind, and I have never once seen ${pf.o} move.`];
   const PLEA=[`I don't know who else to ask. Please help me find out if ${F} is real.`,`I just need to know. That's all.`,`Can you help me find out who I've been talking to?`,`If ${F} is real, I want to meet ${pf.o}. If not, I want to hear it from someone I trust.`,`Please. Even if the answer is bad.`,`I'd be really grateful for any help at all.`,`I know you get a lot of these. I hope mine's worth it.`];
@@ -1649,7 +1650,7 @@ function interview(){
   const d=C.d,lines=d.lines,heardAll=C.line>=lines.length-1,left=(d.QLIMIT||6)-C.iq;
   if(!C.pre){C.pre=true;(d.preAsked||[]).forEach(i=>{C.asked[i]=true})}
   const dfl=i=>C.resp[i]&&C.resp[i].deflect;
-  const qBtn=(q,i)=>`<button class="ask${dfl(i)?' retry':''}" data-act="iask" data-i="${i}" ${(C.asked[i]&&!dfl(i))||left<=0?'disabled':''}>${q[3]!==undefined&&q[3]!==null?'↳ ':''}${dfl(i)?'↻ ':''}${esc(q[0])}</button>${C.resp[i]?`<div class="ans${dfl(i)?' dfl':''}">${renderResp(C.resp[i].text)}</div>`:C.asked[i]&&typeof q[1]==='string'?`<div class="ans">${renderResp(sayify(q[1]))}</div>`:''}${C.cn&&C.cn[i]?`<div class="line" style="color:var(--muted);margin-left:16px">${esc(C.cn[i])}</div>`:''}`;
+  const qBtn=(q,i)=>`<button class="ask${dfl(i)?' retry':''}" data-act="iask" data-i="${i}" ${(C.asked[i]&&!dfl(i))||(left<=0&&!isFU(q))?'disabled':''}>${q[3]!==undefined&&q[3]!==null?'↳ ':''}${dfl(i)?'↻ ':''}${esc(q[0])}${isFU(q)&&!C.asked[i]?' <span style="color:var(--muted);font-size:.8em">(free)</span>':''}</button>${C.resp[i]?`<div class="ans${dfl(i)?' dfl':''}">${renderResp(C.resp[i].text)}</div>`:C.asked[i]&&typeof q[1]==='string'?`<div class="ans">${renderResp(sayify(q[1]))}</div>`:''}${C.cn&&C.cn[i]?`<div class="line" style="color:var(--muted);margin-left:16px">${esc(C.cn[i])}</div>`:''}`;
   const idx=d.ask.map((q,i)=>i).filter(i=>qVisible(d.ask[i]));
   const fresh=idx.filter(i=>d.ask[i][3]!==undefined&&d.ask[i][3]!==null&&d.ask[i][4]!=='trust');
   const trustQ=idx.filter(i=>d.ask[i][4]==='trust');
@@ -1663,7 +1664,7 @@ function interview(){
    <div class="paper" style="margin-top:10px;padding:10px 12px">
     <h3 style="font-weight:normal;font-size:22px;margin:0 0 4px;border-bottom:2px dashed var(--muted)">What ${esc(d.client)} has told you</h3>
     ${lines.slice(0,C.line+1).map(l=>`<div class="line">${esc(l)}</div>`).join('')}
-    ${midFollow.length&&left>0?`<h3 style="font-weight:normal;font-size:20px;margin:10px 0 4px;color:var(--red)">Jump in?</h3>${midFollow.map(i=>qBtn(d.ask[i],i)).join('')}`:''}
+    ${midFollow.length?`<h3 style="font-weight:normal;font-size:20px;margin:10px 0 4px;color:var(--red)">Jump in?</h3>${midFollow.map(i=>qBtn(d.ask[i],i)).join('')}`:''}
     ${heardAll?`<h3 class="qlist" style="font-weight:normal;font-size:22px;margin:12px 0 4px;border-bottom:2px dashed var(--muted)">Ask ${esc(d.client)} something <span style="color:var(--muted);font-size:18px">(${left} question${left===1?'':'s'} left)</span></h3>
      ${moodBar()}
      ${order.map(i=>qBtn(d.ask[i],i)).join('')}`:''}
@@ -1672,9 +1673,10 @@ function interview(){
   </div>`;
   paint();renderCoach();
 }
+const isFU=q=>q[3]!==undefined&&q[3]!==null&&q[4]!=='trust';
 function iask(i){
-  const d=C.d,q=d.ask[i];if((C.asked[i]&&!(C.resp[i]&&C.resp[i].deflect))||C.iq>=(d.QLIMIT||6))return;
-  C.iq++;
+  const d=C.d,q=d.ask[i];if((C.asked[i]&&!(C.resp[i]&&C.resp[i].deflect))||(C.iq>=(d.QLIMIT||6)&&!isFU(q)))return;
+  if(!isFU(q))C.iq++;
   const r=converse(q,i,C.tone);C.resp[i]=r;C.asked[i]=true;
   C.bubble=null;
   if(!r.deflect&&q[4]==='trust')C.trust=true;
@@ -1833,7 +1835,7 @@ function desk(keepScroll){
   tabs.push(['deb',"Anna's note"]);
   const bubbleText=C.bubble||d.lines[C.line]||d.lines[0];
   app.innerHTML=`
-  <div class="top"><button class="t-day" data-act="why" data-w="day" aria-label="Episode and clock">${S.mode==='endless'?'Case':'Ep'} ${S.day} · ${fmt(Math.min(S.time,cfg.end))}</button><button class="t-score" data-act="why" data-w="score" aria-label="Episodes solved">✓ ${S.solved}/${S.eps-1}</button><button class="t-ratings" data-act="why" data-w="ratings" aria-label="Ratings">📺<span class="meter"><i style="width:${S.ratings}%"></i></span></button><button class="t-clos" data-act="why" data-w="closure" aria-label="Closure">💛<span class="meter"><i style="width:${C.clos}%;background:#d9667a"></i></span></button><button class="t-help" data-act="help" aria-label="How to play">?</button><button data-act="sound" aria-label="Sound effects on or off">${SOUND?'🔊':'🔇'}</button></div>
+  <div class="top"><button class="t-day" data-act="why" data-w="day" aria-label="Episode and clock">${S.mode==='endless'?'Case':'Ep'} ${S.day} · ${fmt(Math.min(S.time,cfg.end))}</button><button class="t-score" data-act="why" data-w="score" aria-label="Episodes solved">Solved ${S.solved}/${S.eps-1}</button><button class="t-ratings" data-act="why" data-w="ratings" aria-label="Ratings">📺<span class="meter"><i style="width:${S.ratings}%"></i></span></button><button class="t-clos" data-act="why" data-w="closure" aria-label="Closure">💛<span class="meter"><i style="width:${C.clos}%;background:#d9667a"></i></span></button><button class="t-help" data-act="help" aria-label="How to play">?</button><button data-act="sound" aria-label="Sound effects on or off">${SOUND?'🔊':'🔇'}</button></div>
   <button class="booth" data-act="line" aria-label="Hear more">${cv(d.look)}<div class="bubble"><div class="who">${esc(C.place)}${d.self?'':`, ${esc(d.hopeCity.split(',')[0])} · notes on ${esc(d.client)}`}</div>${esc(bubbleText)}</div></button>
   <div class="tabs">${tabs.map(([k,n,c])=>`<button class="tab${C.tab===k?' on':''}" data-act="tab" data-tab="${k}">${esc(n)}${c!==undefined?`<span class="n">${c}</span>`:''}</button>`).join('')}</div>
   <div class="docwrap"><div class="doc">${docHTML()}</div></div>
@@ -2267,7 +2269,7 @@ function travel2(door){
   mapScreen(from,d.meet.city,{head:`${epLabel()} · Day ${d.self?2:3} · ${door?'Finding the house':'The meeting'}`,sub:d.self?`You book the flight before you can talk yourself out of it.`:door?`You, Anna, and ${d.client} head to ${d.meet.cityN}. You have a name and an address. That's all.`:`You, Anna, and ${d.client} head to ${d.meet.cityN}. ${d.client} doesn't say much on the way.`,deb:d.self?'':pick([`Anna holds ${d.client}'s hand during takeoff.`,`${d.client} asks Anna if it's normal to feel sick. Anna says yes.`,`${d.client} changes their shirt twice in the airport bathroom.`]),btn:d.self?'Go find her':door?'Knock on the door':'Go to the meeting spot',act:'meet'});
 }
 function duoHTML(d){
-  return `<div class="duo">${d.maskInfo?`<div>${cv(d.maskInfo.look)}<b>Who ${esc(d.self?'you':d.client)} expected</b>${esc(d.maskInfo.line)}</div>`:`<div>${cv(d.photo)}<b>Who ${esc(d.self?'you':d.client)} expected</b>${esc(d.matchFull)}</div>`}<div>${cv(d.behindLook)}<b>Who showed up</b>${esc(d.truth==='real'?d.matchFull:d.behind)}</div></div>`;
+  return `<div class="duo">${d.maskInfo?`<div>${cv(d.maskInfo.look)}<b>Who ${esc(d.self?'you':d.client)} expected</b>${esc(d.matchFull)}<br><span style="color:var(--muted);font-size:.85em">Photos: ${esc(d.maskInfo.line)}</span></div>`:`<div>${cv(d.photo)}<b>Who ${esc(d.self?'you':d.client)} expected</b>${esc(d.matchFull)}</div>`}<div>${cv(d.behindLook)}<b>Who showed up</b>${esc(d.truth==='real'?d.matchFull:d.behind)}</div></div>`;
 }
 function meet(){
   const d=C.d,door=C.door;
